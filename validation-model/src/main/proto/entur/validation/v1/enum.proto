@@ -57,16 +57,33 @@ enum ValidationDataMode {
   TEST = 2;
 }
 
-// How a validation rule is run: as part of the official validation, or only to observe how it would
-// behave.
-enum RuleMode {
-  // Unspecified mode. Never valid: a consumer must reject a rule without a mode as a producer bug
-  // rather than assume ACTIVE.
-  RULE_MODE_UNSPECIFIED = 0;
-  // The rule is the live version: its findings count towards the validation's verdict and scores.
-  ACTIVE = 1;
-  // The rule is a version being shadowed: it is run on real deliveries, but its findings are only
-  // recorded for comparison and never count towards a verdict, a progress overview or an official
-  // score. They do count towards an unofficial score, ahead of the ACTIVE version of the same rule.
+// Where a version of a validation rule is in its lifecycle. A rule has at most one ACTIVE
+// version. The transitions between them, each recorded in the version's `transition_log`:
+//
+//            DRAFT <-------------------------------+
+//            |   ^                                 |
+//      start |   | abort shadow                    | abort review,
+//     shadow v   |                                 | request changes
+//            SHADOW --------- submit ---------> IN_REVIEW  (approvals: `approval_log`)
+//              |                                   |
+//     activate |                                   | activate, once approved
+//              v                                   |
+//            ACTIVE <------------------------------+
+//              |
+//              | deprecate, or another version activated
+//              v
+//          DEPRECATED
+enum VersionStatus {
+  // Unspecified status. Never set by kittum.
+  VERSION_STATUS_UNSPECIFIED = 0;
+  // Being written. The only status in which the content can change.
+  DRAFT = 1;
+  // Content frozen, run next to the active version without counting towards any verdict.
   SHADOW = 2;
+  // Submitted for review after its shadow run, awaiting (or holding) approvals.
+  IN_REVIEW = 3;
+  // The version that is run. A rule has at most one ACTIVE version.
+  ACTIVE = 4;
+  // A former ACTIVE version: replaced by a newer one, or deprecated on its own to retire the rule.
+  DEPRECATED = 5;
 }

@@ -11,7 +11,7 @@ option go_package = "github.com/entur/validation-core/gen/entur/validation/v1;va
 option java_multiple_files = true;
 option java_package = "no.entur.validation.proto.v1";
 
-// A single validation rule, scoped to one or more Areas.
+// A single version of a validation rule, scoped to one or more Areas.
 message ValidationRule {
   // The database id of this version of the validation rule: every version has its own. Use
   // `rule_id` to identify the rule across its versions.
@@ -21,6 +21,23 @@ message ValidationRule {
       example: {yaml: "1"}
     }
   ];
+  // The id of the validation rule, an opaque string shared by all its versions:
+  // `(rule_id, version)` identifies one version.
+  string rule_id = 12 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (gnostic.openapi.v3.property) = {
+      example: {yaml: "\"0193a4c2-5b1e-7c3d-9a8f-2b6e4d1c7e1f\""}
+    }
+  ];
+  // The version of the validation rule this message carries: 1 for its first version, and one
+  // higher for each version after it. Every change to the rule's content once a version has left
+  // DRAFT is a new version.
+  int32 version = 10 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (gnostic.openapi.v3.property) = {
+      example: {yaml: "3"}
+    }
+  ];
   // The default severity of the validation rule.
   Severity default_severity = 2 [
     (google.api.field_behavior) = REQUIRED,
@@ -28,10 +45,10 @@ message ValidationRule {
       example: {yaml: "\"ERROR\""}
     }
   ];
-  // The stage the validation rule runs in.
+  // The stage the validation rule runs in. It can only change while the rule's first version is a
+  // draft that has never been in SHADOW: from then on it is the same for every version.
   ValidationStage stage = 3 [
     (google.api.field_behavior) = REQUIRED,
-    (google.api.field_behavior) = IMMUTABLE,
     (gnostic.openapi.v3.property) = {
       example: {yaml: "\"STRUCTURAL\""}
     }
@@ -50,41 +67,19 @@ message ValidationRule {
       example: {yaml: "\"Validates the file against its XSD.\""}
     }
   ];
-  // The database id of the owner of the validation rule.
+  // The id of the owner of the validation rule, set by its first version and the same for every
+  // version after it.
   int32 owner = 9 [
     (google.api.field_behavior) = REQUIRED,
+    (google.api.field_behavior) = IMMUTABLE,
     (gnostic.openapi.v3.property) = {
       example: {yaml: "2"}
     }
   ];
-
-  // The version of the validation rule this message carries, numbered from 1. The rule keeps its
-  // `rule_id` across versions; every change to its content is a new version. Unset (0) when the
-  // producer doesn't version its rules.
-  int32 version = 10 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (gnostic.openapi.v3.property) = {
-      example: {yaml: "3"}
-    }
-  ];
-  // How this version is run: `ACTIVE` for the live version, `SHADOW` for a version that is only
-  // being observed, whose results must not count towards any verdict or official score. Always
-  // set; a rule with `RULE_MODE_UNSPECIFIED` is invalid and must be rejected.
-  RuleMode mode = 11 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (gnostic.openapi.v3.property) = {
-      example: {yaml: "\"ACTIVE\""}
-    }
-  ];
-
-  // The id of the validation rule, an opaque string shared by all its versions:
-  // `(rule_id, version)` identifies one version. Empty when the producer doesn't set it.
-  string rule_id = 12 [
-    (google.api.field_behavior) = OUTPUT_ONLY,
-    (gnostic.openapi.v3.property) = {
-      example: {yaml: "\"0193a4c2-5b1e-7c3d-9a8f-2b6e4d1c7e1f\""}
-    }
-  ];
+  // Whether a version's results count is said by the list it is sent in (`validation_rules` or
+  // `shadow_rules`, `results` or `shadow_results`), not by a field of the rule.
+  reserved 11;
+  reserved "mode";
 
   // The concrete instances of this validation rule, with specialized fields.
   oneof rule {
@@ -104,6 +99,46 @@ message ValidationRule {
       example: {yaml: "\"2026-01-01T00:00:00Z\""}
     }
   ];
+
+  // Where this version is in its lifecycle.
+  VersionStatus status = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (gnostic.openapi.v3.property) = {
+      example: {yaml: "\"ACTIVE\""}
+    }
+  ];
+  // Every status change of this version, oldest first, starting with its creation as a DRAFT. Who
+  // activated it is the latest entry to ACTIVE.
+  repeated TransitionEntry transition_log = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // The approvals of this version in its current review, oldest first. Empty when it has not been
+  // reviewed, and emptied again when it goes back to DRAFT.
+  repeated ApprovalEntry approval_log = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // An entry in the transition log: one change of the version's status, e.g. who created it, sent
+  // it to review or activated it.
+  message TransitionEntry {
+    // The status the version had before. VERSION_STATUS_UNSPECIFIED for its creation.
+    VersionStatus from_status = 1;
+    // The status the version had after.
+    VersionStatus to_status = 2;
+    // The time of the transition.
+    google.protobuf.Timestamp transition_time = 3;
+    // The id of who made the transition. When the activation of another version deprecated this
+    // one, whoever activated that version.
+    string user_id = 4;
+    // The name of who made the transition, as it was when they did.
+    string user_name = 5;
+  }
+
+  // An entry in the approval log.
+  message ApprovalEntry {
+    // The time of the approval.
+    google.protobuf.Timestamp approval_time = 1;
+    // The id of the approver.
+    string user_id = 2;
+    // The name of the approver, as it was when they approved.
+    string user_name = 3;
+  }
 }
 
 // A validation rule that checks a file against an XSD. Always stage STRUCTURAL.
