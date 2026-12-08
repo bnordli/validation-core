@@ -61,13 +61,25 @@ paths:
         get:
             tags:
               - ValidationDataService
-            summary: List every distinct originator that has validation data.
+            summary: List every distinct originator with validation data matching
+                the request.
             description: |-
-                List every distinct originator that has validation data.
+                List every distinct originator that has validation data, optionally restricted to those with
+                 at least one data of a given payload type.
 
-                 Unfiltered and unpaginated: the number of originators is small and bounded by the number of
-                 codespaces ishum sees, unlike the validation data itself.
+                 Unpaginated: the number of originators is small and bounded by the number of codespaces ishum
+                 sees, unlike the validation data itself.
             operationId: ValidationDataService_ListOriginators
+            parameters:
+              - name: filter
+                in: query
+                description: |-
+                    A boolean filter expression restricted to a subset of https://google.aip.dev/160: the `=`
+                     comparator (equality, case-sensitive), the `AND`/`OR` logical operators, and parenthesized
+                     grouping. Field names are camelCase, not the proto's own snake_case field names. Supported
+                     fields: payloadType. Only originators with at least one data matching the filter are returned.
+                schema:
+                    type: string
             responses:
                 '200':
                     description: OK
@@ -75,6 +87,12 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListOriginatorsResponse'
+                '400':
+                    description: filter is malformed or names an unsupported field.
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemDetail'
     /validation/v1/parquet-tables:
         get:
             tags:
@@ -165,7 +183,7 @@ paths:
                     A boolean filter expression restricted to a subset of https://google.aip.dev/160: the `=`
                      comparator (equality, case-sensitive), the `AND`/`OR` logical operators, and parenthesized
                      grouping. Field names are camelCase, not the proto's own snake_case field names. Supported
-                     fields: originator, mode.
+                     fields: originator, mode, payloadType.
                 schema:
                     type: string
             responses:
@@ -175,6 +193,13 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ListValidationDataResponse'
+                '400':
+                    description: cursor is malformed, or order_by or filter is malformed
+                        or names an unsupported field.
+                    content:
+                        application/problem+json:
+                            schema:
+                                $ref: '#/components/schemas/ProblemDetail'
     /validation/v1/validation-data/{externalId}:
         get:
             tags:
@@ -270,8 +295,9 @@ components:
                     type: array
                     items:
                         type: string
-                    description: Every distinct originator that has validation data,
-                        sorted ascending.
+                    description: |-
+                        Every distinct originator with at least one validation data matching the request's filter
+                         (every originator with any validation data, if no filter was given), sorted ascending.
             description: Response for ListOriginators.
             example:
                 originators:
