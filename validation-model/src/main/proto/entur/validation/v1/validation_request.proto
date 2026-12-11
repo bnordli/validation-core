@@ -24,8 +24,14 @@ message ValidationRequest {
   // delivery, with skip set, so it reports progress like every other stage.
   repeated ValidationStage skip_stages = 5;
 
-  // If specified, only run these rules.
+  // The ids of the rules to run. If specified, only these rules run, plus the rules of `specific_areas` if that is
+  // also specified.
   repeated int32 specific_rules = 6;
+
+  // The ids of the areas to validate against. If specified, only run the rules of these areas, directly or
+  // through their rule sets. If `specific_rules` is also specified, both run: the union of the two. Empty
+  // means the rules of every area run, unless `specific_rules` is specified.
+  repeated int32 specific_areas = 8;
 
   // Whether the result should be considered official or not.
   bool is_dry_run = 7;
