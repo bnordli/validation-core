@@ -834,11 +834,7 @@ components:
                 data:
                     allOf:
                       - $ref: '#/components/schemas/ValidationData'
-                    description: |-
-                        The data this job validated, read from ishum's read-only query API by the external id its
-                         ValidationProgress messages carried (entur.validation.v1.ValidationProgress.validation_data_external_id) --
-                         kept as just that id rather than a stored copy, the same way a RuleResult's validation_rule is read from
-                         kittum rather than stored. Unset if the job predates that field, or if ishum has nothing for the id.
+                    description: The data this job validated.
             description: |-
                 A single validation job: the aggregated outcome of validating every stage of one delivery,
                  built up from the ValidationProgress messages received for it so far.

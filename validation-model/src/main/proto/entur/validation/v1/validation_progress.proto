@@ -40,9 +40,7 @@ message ValidationProgress {
   // when no areas were specified.
   repeated int32 specific_areas = 9;
 
-  // The external id of the delivery's own entur.validation.v1.ValidationData (ValidationDelivery.data.external_id),
-  // so a consumer can look up which dataset this progress is about -- from ishum's read-only query API, which
-  // this never carries more than the id for. Empty for a progress published before this field existed.
+  // The external id of the delivery's (ValidationData) external_id.
   string validation_data_external_id = 10;
 
   // A progress bar for this validation stage. When completed + skipped = total, this stage is complete.
