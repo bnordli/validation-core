@@ -3,6 +3,7 @@ syntax = "proto3";
 package entur.validation.v1;
 
 import "entur/validation/v1/enum.proto";
+import "entur/validation/v1/validation_data.proto";
 import "entur/validation/v1/validation_progress.proto";
 import "gnostic/openapi/v3/annotations.proto";
 import "google/protobuf/timestamp.proto";
@@ -26,6 +27,11 @@ message ValidationJob {
   bool is_dry_run = 4 [(gnostic.openapi.v3.property) = {
     example: {yaml: "false"}
   }];
+  // The data this job validated, read from ishum's read-only query API by the external id its
+  // ValidationProgress messages carried (entur.validation.v1.ValidationProgress.validation_data_external_id) --
+  // kept as just that id rather than a stored copy, the same way a RuleResult's validation_rule is read from
+  // kittum rather than stored. Unset if the job predates that field, or if ishum has nothing for the id.
+  ValidationData data = 5;
 }
 
 // One stage's own progress within a validation job.
